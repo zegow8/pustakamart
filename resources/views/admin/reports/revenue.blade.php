@@ -7,9 +7,9 @@
         <p class="text-muted" style="margin:0;">Rekapitulasi omzet penjualan buku fisik yang telah terverifikasi (Dikemas, Dikirim, Selesai)</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
-        <button type="button" onclick="window.print()" class="btn btn-outline btn-sm" style="font-weight:700; border-color:#2563eb; color:#2563eb; background:#eff6ff;">
+        <a href="/admin/reports/revenue/print?start_date={{ $startDate }}&end_date={{ $endDate }}" target="_blank" class="btn btn-outline btn-sm" style="font-weight:700; border-color:#2563eb; color:#2563eb; background:#eff6ff; text-decoration:none;">
             🖨️ Cetak Laporan
-        </button>
+        </a>
         <button type="button" onclick="exportRevenueCsv()" class="btn btn-outline btn-sm" style="font-weight:700; border-color:#059669; color:#059669; background:#ecfdf5;">
             📥 Export CSV
         </button>

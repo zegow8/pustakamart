@@ -105,6 +105,7 @@ Route::middleware(['admin'])->group(function () {
 
     // Laporan Pendapatan
     Route::get('/reports/revenue', [App\Http\Controllers\Admin\ReportController::class, 'revenue']);
+    Route::get('/reports/revenue/print', [App\Http\Controllers\Admin\ReportController::class, 'printRevenue']);
 
     // List User Terdaftar (Sesuai PDF BNSP)
     Route::get('/users', [App\Http\Controllers\Admin\UserController::class, 'index']);

@@ -10,6 +10,16 @@ class ReportController extends Controller
 {
     public function revenue(Request $request)
     {
+        return view('admin.reports.revenue', $this->getRevenueData($request));
+    }
+
+    public function printRevenue(Request $request)
+    {
+        return view('admin.reports.revenue_print', $this->getRevenueData($request));
+    }
+
+    private function getRevenueData(Request $request): array
+    {
         $startDate = $request->input('start_date', Carbon::now()->subDays(30)->format('Y-m-d'));
         $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
 
@@ -36,11 +46,11 @@ class ReportController extends Controller
             return (float) $dayOrders->sum('total');
         })->values();
 
-        return view('admin.reports.revenue', compact(
+        return compact(
             'orders', 'startDate', 'endDate',
             'totalRevenue', 'totalOrders', 'avgOrder',
             'bcaTotal', 'mandiriTotal',
             'chartLabels', 'chartData'
-        ));
+        );
     }
 }
