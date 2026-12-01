@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Order;
 use App\Models\Book;
+use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
@@ -82,59 +83,76 @@ class OrderController extends Controller
                 return back()->with('error', 'Dari status Dikemas, pilihan hanya Dikirim.');
             }
         }
-        // 3. Dikirim -> Hanya bisa ke Selesai (Completed)
+        // 3. Dikirim -> Konfirmasi selesai dilakukan oleh pembeli
         elseif ($order->status === 'Shipped') {
-            if ($newStatus !== 'Completed') {
-                return back()->with('error', 'Dari status Dikirim, pilihan hanya Selesai.');
-            }
+            return back()->with('error', 'Pesanan sedang dikirim. Konfirmasi selesai hanya dapat dilakukan oleh pembeli saat barang diterima.');
         }
         // 4. Status Final (Completed, Rejected, Cancelled)
         elseif (in_array($order->status, ['Completed', 'Rejected', 'Cancelled'])) {
             return back()->with('error', 'Status pesanan sudah final dan tidak dapat diubah lagi.');
         }
 
-        // Jika pesanan ditolak, kembalikan stok buku secara otomatis
-        if ($newStatus === 'Rejected' && $order->status !== 'Rejected') {
-            foreach ($order->details as $d) {
-                Book::where('id', $d->book_id)->increment('stock_sale', $d->qty);
+        if ($newStatus === 'Rejected') {
+            $request->validate([
+                'cancel_reason' => 'required|string|max:500',
+            ], [
+                'cancel_reason.required' => 'Silakan tuliskan alasan penolakan pesanan.',
+            ]);
+        }
+
+        DB::beginTransaction();
+        try {
+            // Jika pesanan ditolak, kembalikan stok buku secara otomatis
+            if ($newStatus === 'Rejected' && $order->status !== 'Rejected') {
+                foreach ($order->details as $d) {
+                    Book::where('id', $d->book_id)->lockForUpdate()->increment('stock_sale', $d->qty);
+                }
             }
+
+            $trackingNumber = $order->tracking_number;
+            if ($newStatus === 'Shipped') {
+                $trackingNumber = $request->filled('tracking_number')
+                    ? $request->tracking_number
+                    : ($order->tracking_number ?: ('RPN' . date('ymd') . strtoupper(bin2hex(random_bytes(4)))));
+            }
+
+            $updateData = [
+                'status' => $newStatus,
+                'tracking_number' => $trackingNumber,
+            ];
+            if ($newStatus === 'Rejected') {
+                $updateData['cancel_reason'] = trim($request->cancel_reason);
+            }
+
+            $order->update($updateData);
+
+            // Kirim Notifikasi Otomatis ke User
+            $notifTitle = 'Update Status Pesanan #' . $order->invoice_code;
+            $notifMsg = "Status pesanan #{$order->invoice_code} diperbarui menjadi: {$newStatus}.";
+            if ($newStatus === 'Processing') {
+                $notifTitle = 'Pembayaran Diterima! 📦';
+                $notifMsg = "Pembayaran untuk pesanan #{$order->invoice_code} telah di-ACC admin. Buku sedang dikemas rapi.";
+            } elseif ($newStatus === 'Shipped') {
+                $notifTitle = 'Pesanan Sedang Dikirim! 🚚';
+                $notifMsg = "Pesanan #{$order->invoice_code} telah diserahkan ke kurir ekspedisi. No. Resi: {$trackingNumber}";
+            } elseif ($newStatus === 'Rejected') {
+                $notifTitle = 'Pesanan Ditolak ❌';
+                $notifMsg = "Mohon maaf, pesanan #{$order->invoice_code} ditolak oleh admin (Alasan: {$updateData['cancel_reason']}). Stok telah dikembalikan.";
+            }
+
+            \App\Models\Notification::create([
+                'user_id' => $order->user_id,
+                'title' => $notifTitle,
+                'message' => $notifMsg,
+                'link' => '/user/transactions/' . $order->id
+            ]);
+
+            DB::commit();
+            return back()->with('success', 'Status pesanan berhasil diperbarui menjadi: ' . $newStatus . '.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
-
-        $trackingNumber = $order->tracking_number;
-        if ($request->filled('tracking_number')) {
-            $trackingNumber = $request->tracking_number;
-        }
-
-        $order->update([
-            'status' => $newStatus, 
-            'tracking_number' => $trackingNumber
-        ]);
-
-        // Kirim Notifikasi Otomatis ke User
-        $notifTitle = 'Update Status Pesanan #' . $order->invoice_code;
-        $notifMsg = "Status pesanan #{$order->invoice_code} diperbarui menjadi: {$newStatus}.";
-        if ($newStatus === 'Processing') {
-            $notifTitle = 'Pembayaran Diterima! 📦';
-            $notifMsg = "Pembayaran untuk pesanan #{$order->invoice_code} telah di-ACC admin. Buku sedang dikemas rapi.";
-        } elseif ($newStatus === 'Shipped') {
-            $notifTitle = 'Pesanan Sedang Dikirim! 🚚';
-            $notifMsg = "Pesanan #{$order->invoice_code} telah diserahkan ke kurir ekspedisi. No. Resi: {$trackingNumber}";
-        } elseif ($newStatus === 'Completed') {
-            $notifTitle = 'Pesanan Selesai! ✅';
-            $notifMsg = "Terima kasih telah berbelanja di PustakaMart! Pesanan #{$order->invoice_code} telah selesai diterima.";
-        } elseif ($newStatus === 'Rejected') {
-            $notifTitle = 'Pesanan Ditolak ❌';
-            $notifMsg = "Mohon maaf, pesanan #{$order->invoice_code} ditolak karena bukti pembayaran tidak sesuai. Stok telah dikembalikan.";
-        }
-
-        \App\Models\Notification::create([
-            'user_id' => $order->user_id,
-            'title' => $notifTitle,
-            'message' => $notifMsg,
-            'link' => '/user/transactions/' . $order->id
-        ]);
-
-        return back()->with('success', 'Status pesanan berhasil diperbarui menjadi: ' . $newStatus . '.');
     }
 
     public function printInvoice($id)

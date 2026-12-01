@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Pendapatan Toko - PustakaMart</title>
+    <link rel="icon" type="image/png" href="images/pustakamart.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; background: #f1f5f9; padding: 24px; font-size: 13px; }
+        .report-card { max-width: 1000px; margin: 0 auto; background: #ffffff; border-radius: 12px; padding: 32px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }
+        .report-header { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 16px; margin-bottom: 24px; }
+        .report-title { font-size: 20px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.04em; }
+        .report-sub { font-size: 13px; color: #64748b; margin-top: 4px; }
+        .meta-strip { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 12px; color: #475569; flex-wrap: wrap; gap: 8px; }
+        .table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+        .table th, .table td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; }
+        .table th { background: #f8fafc; font-weight: 700; color: #1e293b; font-size: 12px; text-transform: uppercase; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+        .badge-success { background: #dcfce7; color: #166534; }
+        .badge-info { background: #e0f2fe; color: #075985; }
+        .summary-box { display: flex; justify-content: flex-end; margin-bottom: 30px; }
+        .summary-table { width: 360px; border-collapse: collapse; }
+        .summary-table td { padding: 6px 12px; border: 1px solid #cbd5e1; font-size: 13px; }
+        .report-footer { display: flex; justify-content: flex-end; margin-top: 20px; }
+        .sig-box { text-align: center; width: 200px; font-size: 12px; }
+        .sig-line { margin-top: 60px; border-bottom: 1px solid #64748b; }
+        .no-print { text-align: center; margin-bottom: 20px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 14px; font-weight: 700; border-radius: 8px; cursor: pointer; text-decoration: none; border: none; }
+        .btn-primary { background: #2563eb; color: #fff; }
+        .btn-secondary { background: #64748b; color: #fff; }
+        @media print {
+            body { background: #ffffff; padding: 0; }
+            .report-card { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+            .no-print { display: none !important; }
+        }
+    </style>
+    <script src="assets/js/script.js"></script>
+    <script>checkAuthGuard("admin");</script>
+</head>
+<body>
+    <div class="no-print">
+        <button onclick="window.print()" class="btn btn-primary">🖨️ Cetak Laporan (Print / PDF)</button>
+        <a href="admin-revenue.html" class="btn btn-secondary">⬅️ Kembali ke Laporan Pendapatan</a>
+    </div>
+
+    <div class="report-card">
+        <div class="report-header">
+            <div class="report-title">Laporan Pendapatan Penjualan Buku</div>
+            <div class="report-sub">
+                PUSTAKAMART - Toko Buku &amp; Perpustakaan Digital<br>
+                Jl. Ir. H. Juanda No. 84, Kota Sukabumi, Jawa Barat
+            </div>
+        </div>
+
+        <div class="meta-strip">
+            <div>
+                <strong>Periode:</strong> 01 Nov 2026 - 25 Nov 2026 |
+                <strong>Status:</strong> Terverifikasi (Processing, Shipped, Completed)
+            </div>
+            <div>
+                <strong>Waktu Cetak:</strong> 25 November 2026, 08:30 WIB
+            </div>
+        </div>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 35px; text-align: center;">No</th>
+                    <th style="width: 130px;">No. Invoice</th>
+                    <th style="width: 100px;">Tanggal</th>
+                    <th>Nama Pembeli / Penerima</th>
+                    <th>Detail Buku yang Dipesan</th>
+                    <th style="width: 110px;">Metode</th>
+                    <th style="width: 100px;">Status</th>
+                    <th style="width: 125px; text-align: right;">Total Pemasukan</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="text-align: center;">1</td>
+                    <td style="font-weight: 700;">RP-20261124-A1098</td>
+                    <td>24/11/2026</td>
+                    <td><strong>rain</strong><br><span style="font-size:11px; color:#64748b;">081547184307</span></td>
+                    <td><div style="font-size:12px;">• Notasi (1x)</div></td>
+                    <td>Transfer BCA</td>
+                    <td><span class="badge badge-success">Processing</span></td>
+                    <td style="text-align: right; font-weight: 700;">Rp 116.000</td>
+                </tr>
+                <tr>
+                    <td style="text-align: center;">2</td>
+                    <td style="font-weight: 700;">RP-20261123-206CE4</td>
+                    <td>23/11/2026</td>
+                    <td><strong>rain</strong><br><span style="font-size:11px; color:#64748b;">081547184307</span></td>
+                    <td><div style="font-size:12px;">• Sapiens: Riwayat Singkat Umat Manusia (1x)</div></td>
+                    <td>Transfer BCA</td>
+                    <td><span class="badge badge-info">Shipped</span></td>
+                    <td style="text-align: right; font-weight: 700;">Rp 217.000</td>
+                </tr>
+                <tr>
+                    <td style="text-align: center;">3</td>
+                    <td style="font-weight: 700;">RP-20261123-C1955A</td>
+                    <td>23/11/2026</td>
+                    <td><strong>rain</strong><br><span style="font-size:11px; color:#64748b;">081547184307</span></td>
+                    <td><div style="font-size:12px;">• Laut Bercerita (1x)</div></td>
+                    <td>Transfer BCA</td>
+                    <td><span class="badge badge-success">Processing</span></td>
+                    <td style="text-align: right; font-weight: 700;">Rp 119.000</td>
+                </tr>
+                <tr>
+                    <td style="text-align: center;">4</td>
+                    <td style="font-weight: 700;">RP-20261123-3490D7</td>
+                    <td>23/11/2026</td>
+                    <td><strong>rain</strong><br><span style="font-size:11px; color:#64748b;">081547184307</span></td>
+                    <td><div style="font-size:12px;">• How to Win Friends and Influence People (1x)</div></td>
+                    <td>Transfer BCA</td>
+                    <td><span class="badge badge-success">Completed</span></td>
+                    <td style="text-align: right; font-weight: 700;">Rp 109.000</td>
+                </tr>
+                <tr>
+                    <td style="text-align: center;">5</td>
+                    <td style="font-weight: 700;">RP-20261120-B2201C</td>
+                    <td>20/11/2026</td>
+                    <td><strong>aily</strong><br><span style="font-size:11px; color:#64748b;">081298765432</span></td>
+                    <td><div style="font-size:12px;">• Bumi Manusia (1x)</div></td>
+                    <td>Transfer Mandiri</td>
+                    <td><span class="badge badge-success">Completed</span></td>
+                    <td style="text-align: right; font-weight: 700;">Rp 172.000</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="summary-box">
+            <table class="summary-table">
+                <tr>
+                    <td style="background: #f8fafc; font-weight: 600;">Transaksi Terverifikasi</td>
+                    <td style="text-align: right; font-weight: 700;">5 Pesanan</td>
+                </tr>
+                <tr>
+                    <td style="background: #f8fafc; font-weight: 600;">Rata-Rata Transaksi</td>
+                    <td style="text-align: right; font-weight: 700;">Rp 146.600</td>
+                </tr>
+                <tr>
+                    <td style="background: #f8fafc; font-weight: 600;">Transfer BCA</td>
+                    <td style="text-align: right; font-weight: 700;">Rp 561.000</td>
+                </tr>
+                <tr>
+                    <td style="background: #f8fafc; font-weight: 600;">Transfer Mandiri</td>
+                    <td style="text-align: right; font-weight: 700;">Rp 172.000</td>
+                </tr>
+                <tr>
+                    <td style="background: #f8fafc; font-weight: 700; color: #1e40af;">Total Omzet Bersih</td>
+                    <td style="text-align: right; font-weight: 800; font-size: 15px; color: #1e40af;">Rp 733.000</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="report-footer">
+            <div class="sig-box">
+                <div>Sukabumi, 25 November 2026</div>
+                <div style="margin-top: 4px;">Kepala Bagian Penjualan,</div>
+                <div class="sig-line"></div>
+                <div style="font-weight: 700; margin-top: 4px;">Admin PustakaMart</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

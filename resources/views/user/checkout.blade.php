@@ -27,7 +27,7 @@
     </div>
 @endif
 
-<form action="/user/checkout" method="POST" enctype="multipart/form-data">
+<form action="/user/checkout" method="POST" enctype="multipart/form-data" id="checkoutForm" onsubmit="const btn = document.getElementById('checkoutSubmitBtn'); if (btn.dataset.submitted === '1') { return false; } btn.dataset.submitted = '1'; btn.disabled = true; btn.style.opacity = '0.7'; btn.textContent = 'Memproses Pesanan...'; return true;">
     @csrf
 
     <!-- PASS ITEM IDS YANG TERPILIH DARI KERANJANG -->
@@ -191,7 +191,7 @@
                 <strong style="font-size:1.3rem; color:var(--primary);">Rp {{ number_format($grandTotal, 0, ',', '.') }}</strong>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-block" style="margin-top:20px; padding:14px; font-size:1rem; font-weight:700;">
+            <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary btn-block" style="margin-top:20px; padding:14px; font-size:1rem; font-weight:700;">
                 Kirim &amp; Selesaikan Pemesanan &rarr;
             </button>
         </div>

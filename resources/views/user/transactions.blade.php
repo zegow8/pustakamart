@@ -117,11 +117,12 @@
                         @endif
                     </div>
                     <div style="display:flex; gap:8px;">
-                        @if(in_array($o->status, ['Waiting Confirmation', 'Processing']))
-                            <form action="/user/transactions/cancel" method="POST" style="display:inline;">
+                        @if($o->status === 'Waiting Confirmation')
+                            <form action="/user/transactions/cancel" method="POST" style="display:inline;" onsubmit="const r = prompt('Tuliskan alasan pembatalan pesanan:'); if (!r || !r.trim()) { return false; } this.querySelector('[name=cancel_reason]').value = r.trim(); return true;">
                                 @csrf
                                 <input type="hidden" name="order_id" value="{{ $o->id }}">
-                                <button type="submit" class="btn btn-outline btn-sm" style="color:var(--danger); border-color:var(--danger);" onclick="return confirm('Batalkan pesanan ini?')">Batalkan</button>
+                                <input type="hidden" name="cancel_reason" value="">
+                                <button type="submit" class="btn btn-outline btn-sm" style="color:var(--danger); border-color:var(--danger);">Batalkan</button>
                             </form>
                         @endif
                         <a href="/user/transactions/{{ $o->id }}" class="btn btn-primary btn-sm">Lihat Detail Lengkap</a>

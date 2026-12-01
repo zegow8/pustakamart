@@ -166,13 +166,17 @@
                     </div>
                 </div>
 
-                <form onsubmit="event.preventDefault(); const st = document.getElementById('orderActionStatus').value; alert('Status pesanan berhasil diperbarui menjadi: ' + st);" style="display:flex; flex-direction:column; gap:10px;">
+                <form onsubmit="event.preventDefault(); const st = document.getElementById('orderActionStatus').value; const r = document.getElementById('adminRejectReasonInput').value.trim(); if(st.includes('Rejected') && !r) { alert('Silakan tuliskan alasan penolakan pesanan.'); return; } alert('Status pesanan berhasil diperbarui menjadi: ' + st + (r ? '\nAlasan: ' + r : ''));" style="display:flex; flex-direction:column; gap:10px;">
                     <label style="font-size:0.82rem; font-weight:700; color:#1e293b;">Tindakan Konfirmasi Pesanan</label>
-                    <select id="orderActionStatus" required style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.88rem; background:white;">
+                    <select id="orderActionStatus" required onchange="const isRej = this.value.includes('Rejected'); document.getElementById('adminRejectReasonBox').style.display = isRej ? 'block' : 'none'; document.getElementById('adminRejectReasonInput').required = isRej;" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.88rem; background:white;">
                         <option value="" disabled selected>-- Pilih: Dikemas atau Ditolak --</option>
                         <option value="Processing (Dikemas)">📦 Dikemas (ACC Pembayaran &amp; Siapkan Buku)</option>
                         <option value="Rejected (Ditolak)">❌ Tolak Pesanan / Pembayaran Tidak Valid</option>
                     </select>
+                    <div id="adminRejectReasonBox" style="display:none;">
+                        <label style="font-size:0.8rem; font-weight:700; color:#991b1b; display:block; margin-bottom:4px;">Alasan Penolakan *</label>
+                        <textarea id="adminRejectReasonInput" rows="2" placeholder="Contoh: Bukti transfer buram / nominal tidak sesuai" style="width:100%; padding:8px; border:1px solid #fecaca; border-radius:8px; font-size:0.84rem; resize:vertical;"></textarea>
+                    </div>
                     <button type="submit" style="background:#800000; color:white; border:none; padding:11px; border-radius:8px; font-weight:700; cursor:pointer;">Simpan Status Pesanan</button>
                 </form>
             </div>

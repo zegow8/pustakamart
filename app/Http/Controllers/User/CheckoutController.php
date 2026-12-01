@@ -40,7 +40,10 @@ class CheckoutController extends Controller
 
         // VALIDASI REAL-TIME: Pastikan tidak ada buku yang stoknya habis atau kurang
         foreach ($items as $it) {
-            if (!$it->book || $it->book->stock_sale <= 0) {
+            if (!$it->book) {
+                return redirect('/user/cart')->with('error', 'Salah satu buku di keranjang Anda sudah tidak tersedia di katalog.');
+            }
+            if ($it->book->stock_sale <= 0) {
                 return redirect('/user/cart')->with('error', "Maaf, stok buku '{$it->book->title}' telah habis terjual. Silakan hapus atau pilih buku lain.");
             }
             if ($it->qty > $it->book->stock_sale) {
@@ -101,7 +104,11 @@ class CheckoutController extends Controller
             foreach ($cartItems as $it) {
                 $freshBook = Book::lockForUpdate()->find($it->book_id);
 
-                if (!$freshBook || $freshBook->stock_sale <= 0) {
+                if (!$freshBook) {
+                    throw new \Exception('Salah satu buku yang dipilih sudah tidak tersedia di katalog.');
+                }
+
+                if ($freshBook->stock_sale <= 0) {
                     throw new \Exception("Maaf, buku '{$freshBook->title}' baru saja habis dibeli oleh pengguna lain. Silakan periksa keranjang Anda.");
                 }
 
@@ -115,7 +122,6 @@ class CheckoutController extends Controller
             $grandTotal = $subtotalBarang + 10000;
 
             $invoice = 'RP-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
-            $tracking = 'RPN' . date('ymd') . strtoupper(bin2hex(random_bytes(4)));
 
             // Simpan File Bukti Transfer
             $receiptFilename = null;
@@ -142,7 +148,7 @@ class CheckoutController extends Controller
                 'payment_method' => $request->payment_method,
                 'payment_receipt' => $receiptFilename,
                 'status' => 'Waiting Confirmation', // Menunggu Konfirmasi Admin
-                'tracking_number' => $tracking
+                'tracking_number' => null
             ]);
 
             // Buat OrderDetail & Potong Stok Buku

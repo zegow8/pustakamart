@@ -50,9 +50,11 @@
             <h1>Detail Pesanan: {{ $order->invoice_code }}</h1>
             
         </div>
+        @if($order->status === 'Completed')
         <a href="/user/transactions/{{ $order->id }}/print" target="_blank" class="btn btn-outline" style="font-weight:700; display:inline-flex; align-items:center; gap:8px; border-color:#2563eb; color:#2563eb; background:#eff6ff;">
             <span style="font-size:1.1rem;">🖨️</span> Cetak Invoice / Struk
         </a>
+        @endif
     </div>
     
 </div>
@@ -236,8 +238,18 @@
                         <span class="status-badge" style="background:#dcfce7; color:#166534; font-size:0.82rem;">Selesai Diterima</span>
                     @elseif($order->status === 'Cancelled')
                         <span class="status-badge" style="background:#f1f5f9; color:#475569; font-size:0.82rem;">Pesanan Dibatalkan</span>
+                        @if($order->cancel_reason)
+                            <div style="margin-top:8px; padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; font-size:0.78rem; color:#475569;">
+                                <strong>Alasan Pembatalan:</strong> {{ $order->cancel_reason }}
+                            </div>
+                        @endif
                     @elseif($order->status === 'Rejected')
                         <span class="status-badge" style="background:#fee2e2; color:#991b1b; font-size:0.82rem;">Pesanan Ditolak</span>
+                        @if($order->cancel_reason)
+                            <div style="margin-top:8px; padding:8px 10px; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; font-size:0.78rem; color:#991b1b;">
+                                <strong>Alasan Penolakan Admin:</strong> {{ $order->cancel_reason }}
+                            </div>
+                        @endif
                     @endif
                 </div>
             </div>
@@ -298,13 +310,31 @@
                 @endif
             </div>
 
-            @if(in_array($order->status, ['Waiting Confirmation', 'Processing']))
+            @if($order->status === 'Waiting Confirmation')
                 <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
                     <form action="/user/transactions/cancel" method="POST">
                         @csrf
                         <input type="hidden" name="order_id" value="{{ $order->id }}">
+                        <div class="form-group mb-2">
+                            <label class="form-label" style="font-size:0.75rem; font-weight:700; margin-bottom:4px; display:block;">Alasan Pembatalan <span style="color:var(--danger);">*</span></label>
+                            <textarea name="cancel_reason" rows="2" class="form-control" style="font-size:0.8rem;" placeholder="Contoh: Salah pilih buku / ubah alamat pengiriman" required></textarea>
+                        </div>
                         <button type="submit" class="btn btn-outline btn-block" style="color:var(--danger); border-color:var(--danger); font-weight:700; font-size:0.88rem;" onclick="return confirm('Apakah Anda yakin ingin membatalkan pesanan ini?')">
                             Batalkan Pesanan
+                        </button>
+                    </form>
+                </div>
+            @endif
+
+            @if($order->status === 'Shipped')
+                <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+                    <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px; line-height:1.4;">
+                        Sudah menerima paket buku Anda? Konfirmasi pesanan selesai agar invoice resmi dapat dicetak.
+                    </p>
+                    <form action="/user/transactions/{{ $order->id }}/complete" method="POST">
+                        @csrf
+                        <button type="submit" class="btn btn-primary btn-block" style="background:#059669; border-color:#059669; font-weight:700; font-size:0.88rem;" onclick="return confirm('Pastikan buku sudah Anda terima dengan baik. Konfirmasi pesanan selesai sekarang?')">
+                            ✓ Pesanan Diterima
                         </button>
                     </form>
                 </div>

@@ -263,7 +263,7 @@
             </div>
 
             <!-- Form Update Status Sesuai Alur Pasti -->
-            @if(!in_array($order->status, ['Completed', 'Rejected', 'Cancelled']))
+            @if(in_array($order->status, ['Waiting Confirmation', 'Processing']))
                 <form action="/admin/orders/update/{{ $order->id }}" method="POST">
                     @csrf
 
@@ -271,7 +271,7 @@
                         <!-- TAHAP 1: Menunggu Konfirmasi -> Pilihan cuma 2: Dikemas atau Tolak -->
                         <div class="form-group mb-3">
                             <label class="form-label" style="font-size:0.85rem; font-weight:700;">Tindakan Konfirmasi Pesanan</label>
-                            <select name="status" class="form-control" style="font-size:0.9rem;" required>
+                            <select name="status" id="adminOrderStatusSelect" class="form-control" style="font-size:0.9rem;" required onchange="toggleRejectReason()">
                                 <option value="" disabled selected>-- Pilih: Dikemas atau Ditolak --</option>
                                 <option value="Processing">📦 Dikemas (ACC Pembayaran & Siapkan Buku)</option>
                                 <option value="Rejected">❌ Tolak Pesanan / Pembayaran Tidak Valid</option>
@@ -281,49 +281,52 @@
                             </small>
                         </div>
 
+                        <div class="form-group mb-3" id="rejectReasonBox" style="display:none;">
+                            <label class="form-label" style="font-size:0.85rem; font-weight:700; color:#991b1b;">Alasan Penolakan <span style="color:var(--danger);">*</span></label>
+                            <textarea name="cancel_reason" id="rejectReasonInput" rows="2" class="form-control" style="font-size:0.85rem;" placeholder="Contoh: Bukti transfer buram / nominal transfer tidak sesuai"></textarea>
+                        </div>
+
+                        <script>
+                            function toggleRejectReason() {
+                                const sel = document.getElementById('adminOrderStatusSelect');
+                                const box = document.getElementById('rejectReasonBox');
+                                const inp = document.getElementById('rejectReasonInput');
+                                const isReject = sel && sel.value === 'Rejected';
+                                if (box) box.style.display = isReject ? 'block' : 'none';
+                                if (inp) inp.required = isReject;
+                            }
+                        </script>
+
                         <button type="submit" class="btn btn-primary btn-block" style="font-weight:700; height:42px;">
                             Simpan Keputusan Admin
                         </button>
 
                     @elseif($order->status === 'Processing')
-                        <!-- TAHAP 2: Sedang Dikemas -> Pilihan cuma 1: Dikirim -->
+                        <!-- TAHAP 2: Sedang Dikemas -> Pilihan cuma 1: Dikirim (Resi otomatis sistem) -->
                         <div class="form-group mb-3">
                             <label class="form-label" style="font-size:0.85rem; font-weight:700;">Tindakan Selanjutnya</label>
                             <select name="status" class="form-control" style="font-size:0.9rem;" required>
-                                <option value="Shipped" selected>🚚 Dikirim (Serahkan ke Kurir & Input Resi)</option>
+                                <option value="Shipped" selected>🚚 Dikirim (Generate Resi Otomatis &amp; Kirim)</option>
                             </select>
-                            <small class="text-muted" style="display:block; margin-top:4px; font-size:0.75rem;">
-                                Buku telah selesai dipacking rapi dan siap dikirimkan kepada pembeli.
+                            <small class="text-muted" style="display:block; margin-top:6px; font-size:0.78rem; line-height:1.45;">
+                                Nomor resi pengiriman akan dibuat otomatis oleh sistem (<code style="font-weight:700;">RPN...</code>) saat Anda mengonfirmasi paket telah dikirim.
                             </small>
-                        </div>
-
-                        <div class="form-group mb-4">
-                            <label class="form-label" style="font-size:0.85rem; font-weight:700;">Nomor Resi Pengiriman <span style="color:var(--danger);">*</span></label>
-                            <input type="text" name="tracking_number" class="form-control" style="font-family:monospace; font-weight:700;" value="{{ $order->tracking_number }}" placeholder="Contoh: JNE8291048290" required>
-                            <small class="text-muted" style="display:block; margin-top:4px; font-size:0.75rem;">Wajib memasukkan nomor resi ekspedisi kurir.</small>
                         </div>
 
                         <button type="submit" class="btn btn-primary btn-block" style="font-weight:700; height:42px; background:#2563eb; border-color:#2563eb;">
                             🚚 Konfirmasi Paket Telah Dikirim
                         </button>
-
-                    @elseif($order->status === 'Shipped')
-                        <!-- TAHAP 3: Sedang Dikirim -> Pilihan cuma 1: Selesai -->
-                        <div class="form-group mb-3">
-                            <label class="form-label" style="font-size:0.85rem; font-weight:700;">Tindakan Akhir</label>
-                            <select name="status" class="form-control" style="font-size:0.9rem;" required>
-                                <option value="Completed" selected>✅ Selesai (Pesanan Telah Sampai & Diterima)</option>
-                            </select>
-                            <small class="text-muted" style="display:block; margin-top:4px; font-size:0.75rem;">
-                                Nomor Resi: <strong>{{ $order->tracking_number ?? '-' }}</strong>. Tandai selesai jika barang sudah diterima pembeli.
-                            </small>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary btn-block" style="font-weight:700; height:42px; background:#16a34a; border-color:#16a34a;">
-                            ✅ Tandai Pesanan Selesai
-                        </button>
                     @endif
                 </form>
+            @elseif($order->status === 'Shipped')
+                <div style="font-size:0.85rem; color:var(--text-muted); text-align:center; padding:18px 14px; background:#eff6ff; border-radius:8px; border:1px solid #bfdbfe;">
+                    <div style="font-size:1.6rem; margin-bottom:6px;">🚚</div>
+                    <strong style="color:#1e40af; font-size:0.95rem; display:block;">Pesanan Sedang Dikirim</strong>
+                    <p style="margin:6px 0 0; font-size:0.8rem; color:#475569; line-height:1.5;">
+                        Nomor Resi: <strong style="font-family:monospace; color:#1e293b;">{{ $order->tracking_number ?? '-' }}</strong><br>
+                        Menunggu pembeli mengonfirmasi bahwa pesanan telah diterima.
+                    </p>
+                </div>
             @else
                 <!-- STATUS FINAL (Selesai, Ditolak, atau Dibatalkan) -->
                 <div style="font-size:0.85rem; color:var(--text-muted); text-align:center; padding:18px 14px; background:#f8fafc; border-radius:8px; border:1px solid var(--border);">
@@ -335,10 +338,20 @@
                         <div style="font-size:1.6rem; margin-bottom:6px;">❌</div>
                         <strong style="color:#991b1b; font-size:0.95rem; display:block;">Pesanan Telah Ditolak</strong>
                         <p style="margin:4px 0 0; font-size:0.8rem; color:#475569;">Pesanan ditolak oleh admin. Stok buku telah otomatis dikembalikan ke katalog toko.</p>
+                        @if($order->cancel_reason)
+                            <div style="margin-top:8px; padding:8px 10px; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; font-size:0.78rem; color:#991b1b;">
+                                <strong>Alasan Penolakan:</strong> {{ $order->cancel_reason }}
+                            </div>
+                        @endif
                     @elseif($order->status === 'Cancelled')
                         <div style="font-size:1.6rem; margin-bottom:6px;">⚠️</div>
                         <strong style="color:#64748b; font-size:0.95rem; display:block;">Pesanan Dibatalkan</strong>
                         <p style="margin:4px 0 0; font-size:0.8rem; color:#475569;">Pesanan dibatalkan oleh pembeli sebelum diproses.</p>
+                        @if($order->cancel_reason)
+                            <div style="margin-top:8px; padding:8px 10px; background:white; border:1px solid #cbd5e1; border-radius:6px; font-size:0.78rem; color:#475569;">
+                                <strong>Alasan Pembatalan:</strong> {{ $order->cancel_reason }}
+                            </div>
+                        @endif
                     @endif
                     <div style="margin-top:12px; font-size:0.75rem; color:#94a3b8; font-weight:700;">🔒 Alur status pesanan telah selesai dan ditutup.</div>
                 </div>

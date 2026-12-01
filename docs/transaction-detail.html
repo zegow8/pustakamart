@@ -63,7 +63,7 @@
             <a href="transactions.html" style="color:#800000; text-decoration:none; font-weight:700; font-size:0.9rem; display:inline-block; margin-bottom:6px;">&larr; Kembali ke Riwayat Pembelian</a>
             <h1 style="font-size:1.65rem; font-weight:800; color:#1e293b; margin:0;">Detail Pesanan: RP-20261124-66E394</h1>
         </div>
-        <button type="button" onclick="window.print()" class="btn btn-outline" style="font-weight:700; display:inline-flex; align-items:center; gap:8px; border-color:#2563eb; color:#2563eb; background:#eff6ff; padding:8px 16px; border-radius:8px; cursor:pointer;">
+        <button type="button" id="btnPrintInvoice" onclick="window.print()" class="btn btn-outline" style="font-weight:700; display:none; align-items:center; gap:8px; border-color:#2563eb; color:#2563eb; background:#eff6ff; padding:8px 16px; border-radius:8px; cursor:pointer;">
             <span style="font-size:1.1rem;">🖨️</span> Cetak Invoice / Struk
         </button>
     </div>
@@ -135,14 +135,15 @@
         <!-- KANAN: STATUS & BUKTI TRANSFER -->
         <div style="background:white; border:1px solid #fee2e2; border-radius:16px; padding:22px;">
             <h3 style="margin:0 0 16px; font-size:1.05rem; font-weight:800;">📦 Status Pesanan</h3>
-            <div style="margin-bottom:16px;">
+            <div style="margin-bottom:16px;" id="statusBadgeBox">
                 <div style="font-size:0.75rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:6px;">Status Saat Ini</div>
-                <span class="status-badge" style="background:#ffedd5; color:#c2410c; font-size:0.82rem; font-weight:800; border:1px solid #fdba74; padding:5px 10px; display:inline-block;">
+                <span id="statusBadgePill" class="status-badge" style="background:#ffedd5; color:#c2410c; font-size:0.82rem; font-weight:800; border:1px solid #fdba74; padding:5px 10px; display:inline-block;">
                     ⏳ Menunggu Konfirmasi Admin
                 </span>
-                <p style="font-size:0.8rem; color:#64748b; margin-top:8px; line-height:1.4;">
+                <p id="statusDesc" style="font-size:0.8rem; color:#64748b; margin-top:8px; line-height:1.4;">
                     Pembayaran Anda via <strong>Transfer Mandiri</strong> sedang diperiksa oleh admin. Buku akan segera dikemas setelah pembayaran di-ACC.
                 </p>
+                <div id="reasonDisplayBox" style="display:none; margin-top:8px; padding:8px 10px; border-radius:6px; font-size:0.78rem;"></div>
             </div>
 
             <div style="margin-bottom:16px;">
@@ -164,7 +165,7 @@
                     </a>
                 </div>
 
-                <form onsubmit="event.preventDefault(); alert('Bukti transfer berhasil diperbarui! Menunggu konfirmasi admin.');" style="margin-top:10px; padding-top:10px; border-top:1px dashed #cbd5e1;">
+                <form id="uploadReceiptForm" onsubmit="event.preventDefault(); alert('Bukti transfer berhasil diperbarui! Menunggu konfirmasi admin.');" style="margin-top:10px; padding-top:10px; border-top:1px dashed #cbd5e1;">
                     <label style="font-size:0.75rem; font-weight:700; margin-bottom:4px; display:block;">Ganti Bukti Transfer</label>
                     <input type="file" accept="image/*,.pdf" required style="width:100%; font-size:0.75rem; padding:6px 8px; margin-bottom:8px; border:1px solid #e2e8f0; border-radius:6px; background:white;">
                     <button type="submit" class="btn btn-primary btn-sm btn-block" style="width:100%; background:#800000; color:white; font-size:0.8rem; font-weight:700; padding:8px; border-radius:6px; border:none; cursor:pointer;">
@@ -173,9 +174,20 @@
                 </form>
             </div>
 
-            <div style="margin-top:20px; padding-top:16px; border-top:1px solid #e2e8f0;">
-                <button type="button" onclick="if(confirm('Apakah Anda yakin ingin membatalkan pesanan ini?')) window.location.href='transactions.html';" style="width:100%; padding:10px; border-radius:8px; border:1.5px solid #dc2626; background:white; color:#dc2626; font-weight:700; font-size:0.88rem; cursor:pointer;">
+            <div id="cancelOrderBox" style="margin-top:20px; padding-top:16px; border-top:1px solid #e2e8f0;">
+                <label style="font-size:0.75rem; font-weight:700; margin-bottom:4px; display:block;">Alasan Pembatalan <span style="color:#dc2626;">*</span></label>
+                <textarea id="userCancelReasonInput" rows="2" placeholder="Contoh: Salah pilih buku / ubah alamat pengiriman" style="width:100%; font-size:0.8rem; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-bottom:8px; resize:vertical;"></textarea>
+                <button type="button" onclick="cancelUserOrder()" style="width:100%; padding:10px; border-radius:8px; border:1.5px solid #dc2626; background:white; color:#dc2626; font-weight:700; font-size:0.88rem; cursor:pointer;">
                     Batalkan Pesanan
+                </button>
+            </div>
+
+            <div id="completeOrderBox" style="display:none; margin-top:20px; padding-top:16px; border-top:1px solid #e2e8f0;">
+                <p style="font-size:0.78rem; color:#64748b; margin:0 0 10px; line-height:1.4;">
+                    Sudah menerima paket buku Anda? Konfirmasi pesanan selesai agar invoice resmi dapat dicetak.
+                </p>
+                <button type="button" onclick="confirmOrderReceived()" style="width:100%; padding:10px; border-radius:8px; border:none; background:#059669; color:white; font-weight:700; font-size:0.88rem; cursor:pointer;">
+                    ✓ Pesanan Diterima
                 </button>
             </div>
         </div>
@@ -228,6 +240,89 @@
         </div>
     </footer>
     <script src="assets/js/script.js"></script>
+    <script>
+        function applyOrderStatus(status, customReason) {
+            const pill = document.getElementById('statusBadgePill');
+            const desc = document.getElementById('statusDesc');
+            const reasonBox = document.getElementById('reasonDisplayBox');
+            const printBtn = document.getElementById('btnPrintInvoice');
+            const uploadForm = document.getElementById('uploadReceiptForm');
+            const cancelBox = document.getElementById('cancelOrderBox');
+            const completeBox = document.getElementById('completeOrderBox');
+
+            if (reasonBox) reasonBox.style.display = 'none';
+
+            if (status === 'shipped') {
+                pill.style.cssText = 'background:#e0e7ff; color:#3730a3; font-size:0.82rem; font-weight:800; padding:5px 10px; display:inline-block;';
+                pill.textContent = '🚚 Sedang Dikirim (Resi: JNE-9948192)';
+                desc.textContent = 'Paket buku Anda sedang dalam perjalanan bersama kurir ekspedisi.';
+                if (printBtn) printBtn.style.display = 'none';
+                if (uploadForm) uploadForm.style.display = 'none';
+                if (cancelBox) cancelBox.style.display = 'none';
+                if (completeBox) completeBox.style.display = 'block';
+            } else if (status === 'completed') {
+                pill.style.cssText = 'background:#dcfce7; color:#166534; font-size:0.82rem; font-weight:800; padding:5px 10px; display:inline-block;';
+                pill.textContent = '✓ Selesai Diterima';
+                desc.textContent = 'Pesanan telah diterima dengan baik. Invoice resmi sudah tersedia untuk dicetak.';
+                if (printBtn) printBtn.style.display = 'inline-flex';
+                if (uploadForm) uploadForm.style.display = 'none';
+                if (cancelBox) cancelBox.style.display = 'none';
+                if (completeBox) completeBox.style.display = 'none';
+            } else if (status === 'cancelled') {
+                pill.style.cssText = 'background:#f1f5f9; color:#475569; font-size:0.82rem; font-weight:800; padding:5px 10px; display:inline-block;';
+                pill.textContent = '✖ Pesanan Dibatalkan';
+                desc.textContent = 'Pesanan dibatalkan oleh pembeli sebelum diproses.';
+                if (reasonBox) {
+                    reasonBox.style.cssText = 'display:block; margin-top:8px; padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; font-size:0.78rem; color:#475569;';
+                    reasonBox.innerHTML = '<strong>Alasan Pembatalan:</strong> ' + (customReason || 'Salah pilih buku, ingin ganti judul lain.');
+                }
+                if (printBtn) printBtn.style.display = 'none';
+                if (uploadForm) uploadForm.style.display = 'none';
+                if (cancelBox) cancelBox.style.display = 'none';
+                if (completeBox) completeBox.style.display = 'none';
+            } else if (status === 'rejected') {
+                pill.style.cssText = 'background:#fee2e2; color:#991b1b; font-size:0.82rem; font-weight:800; padding:5px 10px; display:inline-block;';
+                pill.textContent = '⛔ Pesanan Ditolak Admin';
+                desc.textContent = 'Pesanan ditolak oleh admin dan stok buku telah dikembalikan.';
+                if (reasonBox) {
+                    reasonBox.style.cssText = 'display:block; margin-top:8px; padding:8px 10px; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; font-size:0.78rem; color:#991b1b;';
+                    reasonBox.innerHTML = '<strong>Alasan Penolakan Admin:</strong> ' + (customReason || 'Bukti transfer buram / tidak terbaca.');
+                }
+                if (printBtn) printBtn.style.display = 'none';
+                if (uploadForm) uploadForm.style.display = 'none';
+                if (cancelBox) cancelBox.style.display = 'none';
+                if (completeBox) completeBox.style.display = 'none';
+            }
+        }
+
+        function cancelUserOrder() {
+            const inp = document.getElementById('userCancelReasonInput');
+            const reason = inp ? inp.value.trim() : '';
+            if (!reason) {
+                alert('Silakan tuliskan alasan pembatalan pesanan terlebih dahulu.');
+                if (inp) inp.focus();
+                return;
+            }
+            if (confirm('Apakah Anda yakin ingin membatalkan pesanan ini?')) {
+                applyOrderStatus('cancelled', reason);
+                alert('Pesanan berhasil dibatalkan.');
+            }
+        }
+
+        function confirmOrderReceived() {
+            if (confirm('Pastikan buku sudah Anda terima dengan baik. Konfirmasi pesanan selesai sekarang?')) {
+                applyOrderStatus('completed');
+                alert('Terima kasih! Pesanan telah dikonfirmasi selesai diterima. Invoice resmi sekarang dapat dicetak.');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const st = new URLSearchParams(window.location.search).get('status');
+            if (['shipped', 'completed', 'cancelled', 'rejected'].includes(st)) {
+                applyOrderStatus(st);
+            }
+        });
+    </script>
     </body>
     </html>
     
